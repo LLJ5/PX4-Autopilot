@@ -30,7 +30,7 @@
  * POSSIBILITY OF SUCH DAMAGE.
  *
  ****************************************************************************/
-
+//多旋翼的速率控制器，角速度的控制器
 #include "MulticopterRateControl.hpp"
 
 #include <drivers/drv_hrt.h>
@@ -56,7 +56,7 @@ MulticopterRateControl::MulticopterRateControl(bool vtol) :
 	_controller_status_pub.advertise();
 }
 
-MulticopterRateControl::~MulticopterRateControl()
+MulticopterRateControl::~MulticopterRateControl()//多旋翼速率控制
 {
 	perf_free(_loop_perf);
 }
@@ -72,8 +72,8 @@ MulticopterRateControl::init()
 	return true;
 }
 
-void
-MulticopterRateControl::parameters_updated()
+void//在飞控运行期间（或参数修改后），将用户通过地面站设置的参数，实时映射并传递给底层的 PID 控制算法和前馈模块
+MulticopterRateControl::parameters_updated()//pid+前馈feedforword
 {
 	// rate control parameters
 	// The controller gain K is used to convert the parallel (P + I/s + sD) form
@@ -85,14 +85,15 @@ MulticopterRateControl::parameters_updated()
 		rate_k.emult(Vector3f(_param_mc_rollrate_i.get(), _param_mc_pitchrate_i.get(), _param_mc_yawrate_i.get())),
 		rate_k.emult(Vector3f(_param_mc_rollrate_d.get(), _param_mc_pitchrate_d.get(), _param_mc_yawrate_d.get())));
 
-	_rate_control.setIntegratorLimit(
+	_rate_control.setIntegratorLimit(//积分抗饱和限制（）
+
 		Vector3f(_param_mc_rr_int_lim.get(), _param_mc_pr_int_lim.get(), _param_mc_yr_int_lim.get()));
 
 	_rate_control.setFeedForwardGain(
 		Vector3f(_param_mc_rollrate_ff.get(), _param_mc_pitchrate_ff.get(), _param_mc_yawrate_ff.get()));
 
 
-	// manual rate control acro mode rate limits
+	// 手动速率控制 翼尖模式 速率限制
 	_acro_rate_max = Vector3f(radians(_param_mc_acro_r_max.get()), radians(_param_mc_acro_p_max.get()),
 				  radians(_param_mc_acro_y_max.get()));
 
@@ -100,7 +101,7 @@ MulticopterRateControl::parameters_updated()
 }
 
 void
-MulticopterRateControl::Run()
+MulticopterRateControl::Run()//周期回调
 {
 	if (should_exit()) {
 		_vehicle_angular_velocity_sub.unregisterCallback();
@@ -255,7 +256,7 @@ MulticopterRateControl::Run()
 				}
 			}
 
-			vehicle_thrust_setpoint.timestamp_sample = angular_velocity.timestamp_sample;
+			vehicle_thrust_setpoint.timestamp_sample = angular_velocity.timestamp_sample;//推力
 			vehicle_thrust_setpoint.timestamp = hrt_absolute_time();
 			_vehicle_thrust_setpoint_pub.publish(vehicle_thrust_setpoint);
 

@@ -61,9 +61,9 @@ MulticopterAttitudeControl::MulticopterAttitudeControl(bool vtol) :
 	_vtol(vtol)
 {
 	parameters_updated();
-	// Rate of change 5% per second -> 1.6 seconds to ramp to default 8% MPC_MANTHR_MIN
+	// 变化率为每秒5%-> 1.6秒内升至默认的8% MPC_MANTHR_MIN
 	_manual_throttle_minimum.setSlewRate(0.05f);
-	// Rate of change 50% per second -> 2 seconds to ramp to 100%
+	// Rate of change 50% per second -> 2秒内升至100%
 	_manual_throttle_maximum.setSlewRate(0.5f);
 	// Rate of change 5% per second -> 6 seconds to ramp 30% if hover thrust parameter is off
 	_hover_thrust_slew_rate.setSlewRate(0.05f);

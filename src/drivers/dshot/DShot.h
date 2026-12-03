@@ -41,6 +41,15 @@
 #include <uORB/topics/vehicle_command_ack.h>
 
 #include "DShotTelemetry.h"
+#include "DShotTurtleCommand.hpp"
+#include <turtle_recovery/TurtleOutputGuard.hpp>
+#include <uORB/topics/turtle_recovery_control.h>
+#include <uORB/topics/turtle_recovery_feedback.h>
+#include <uORB/topics/manual_control_setpoint.h>
+#include <uORB/topics/vehicle_attitude.h>
+#include <uORB/topics/vehicle_angular_velocity.h>
+#include <uORB/topics/vehicle_land_detected.h>
+#include <uORB/topics/vehicle_status.h>
 
 using namespace time_literals;
 
@@ -111,9 +120,12 @@ private:
 		int num_repetitions{0};
 		uint8_t motor_mask{0xff};
 		bool save{false};
+		bool turtle_direction{false};
+		int logical_motor{-1};
+		hrt_abstime requested_at{0};
 
 		bool valid() const { return num_repetitions > 0; }
-		void clear() { num_repetitions = 0; }
+		void clear() { num_repetitions = 0; turtle_direction = false; save = false; }
 	};
 
 	int _last_telemetry_index{-1};
@@ -138,6 +150,8 @@ private:
 	void handle_vehicle_commands();
 
 	uint16_t convert_output_to_3d_scaling(uint16_t output);
+	turtle_recovery::OutputFrame recoveryFrame(uint16_t *outputs, unsigned count);
+	void publishRecoveryFeedback();
 
 	MixingOutput _mixing_output{PARAM_PREFIX, DIRECT_PWM_OUTPUT_CHANNELS, *this, MixingOutput::SchedulingPolicy::Auto, false, false};
 	uint32_t _reversible_outputs{};
@@ -167,6 +181,28 @@ private:
 	perf_counter_t	_dshot_telem_perf{perf_alloc(PC_COUNT, MODULE_NAME": dshot telem")};
 
 	Command _current_command{};
+	DShotTurtleCommand _turtle_command;
+	px4::atomic_bool _turtle_busy{false};
+	px4::atomic<int> _turtle_state{static_cast<int>(DShotTurtleCommand::State::Idle)};
+	turtle_recovery::TurtleOutputGuard _recovery;
+	px4::atomic_bool _recovery_busy{false};
+	uint16_t _manual_dirty_mask{0};
+	bool _turtle_enabled{false}, _recovery_initialised{false}, _recovery_geometry{false};
+	int32_t _recovery_aux{1};
+	float _recovery_limit{0.12f}, _rc_loss_timeout{0.5f}, _recovery_throttle{0.f};
+	uORB::Subscription _recovery_control_sub{ORB_ID(turtle_recovery_control)};
+	uORB::Subscription _recovery_manual_sub{ORB_ID(manual_control_setpoint)};
+	uORB::Subscription _recovery_attitude_sub{ORB_ID(vehicle_attitude)};
+	uORB::Subscription _recovery_gyro_sub{ORB_ID(vehicle_angular_velocity)};
+	uORB::Subscription _recovery_land_sub{ORB_ID(vehicle_land_detected)};
+	uORB::Subscription _recovery_status_sub{ORB_ID(vehicle_status)};
+	turtle_recovery_control_s _recovery_control{};
+	manual_control_setpoint_s _recovery_manual{};
+	vehicle_attitude_s _recovery_attitude{};
+	vehicle_angular_velocity_s _recovery_gyro{};
+	vehicle_land_detected_s _recovery_land{};
+	vehicle_status_s _recovery_status{};
+	uORB::Publication<turtle_recovery_feedback_s> _recovery_feedback_pub{ORB_ID(turtle_recovery_feedback)};
 
 	uORB::SubscriptionInterval _parameter_update_sub{ORB_ID(parameter_update), 1_s};
 	uORB::Subscription _vehicle_command_sub{ORB_ID(vehicle_command)};

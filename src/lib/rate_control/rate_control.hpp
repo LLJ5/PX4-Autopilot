@@ -59,27 +59,27 @@ public:
 	void setPidGains(const matrix::Vector3f &P, const matrix::Vector3f &I, const matrix::Vector3f &D);
 
 	/**
-	 * Set the mximum absolute value of the integrator for all axes
+	 * Set the mximum absolute value of the integrator for all axes设置所有轴的积分器最大绝对值
 	 * @param integrator_limit limit value for all axes x, y, z
 	 */
 	void setIntegratorLimit(const matrix::Vector3f &integrator_limit) { _lim_int = integrator_limit; };
 
 	/**
-	 * Set direct rate to torque feed forward gain
+	 * SET直接速率到扭矩前馈增益
 	 * @see _gain_ff
 	 * @param FF 3D vector of feed forward gains for body x,y,z axis
 	 */
 	void setFeedForwardGain(const matrix::Vector3f &FF) { _gain_ff = FF; };
 
 	/**
-	 * Set saturation status
+	 * 设置饱和状态//
 	 * @param control saturation vector from control allocator
 	 */
 	void setSaturationStatus(const matrix::Vector3<bool> &saturation_positive,
 				 const matrix::Vector3<bool> &saturation_negative);
 
 	/**
-	 * Set individual saturation flags
+	 * Set individual saturation flags//设置单独的饱和标志
 	 * @param axis 0 roll, 1 pitch, 2 yaw
 	 * @param is_saturated value to update the flag with
 	 */
@@ -127,13 +127,13 @@ private:
 	matrix::Vector3f _gain_p; ///< rate control proportional gain for all axes x, y, z
 	matrix::Vector3f _gain_i; ///< rate control integral gain
 	matrix::Vector3f _gain_d; ///< rate control derivative gain
-	matrix::Vector3f _lim_int; ///< integrator term maximum absolute value
+	matrix::Vector3f _lim_int; ///< integrator term maximum absolute value积分层最大绝对值
 	matrix::Vector3f _gain_ff; ///< direct rate to torque feed forward gain only useful for helicopters
 
 	// States
 	matrix::Vector3f _rate_int; ///< integral term of the rate controller
 
 	// Feedback from control allocation
-	matrix::Vector<bool, 3> _control_allocator_saturation_negative;
-	matrix::Vector<bool, 3> _control_allocator_saturation_positive;
+	matrix::Vector<bool, 3> _control_allocator_saturation_negative;//负饱和
+	matrix::Vector<bool, 3> _control_allocator_saturation_positive;//正饱和
 };

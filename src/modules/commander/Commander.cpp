@@ -552,6 +552,33 @@ transition_result_t Commander::arm(arm_disarm_reason_t calling_reason, bool run_
 		return TRANSITION_NOT_CHANGED;
 	}
 
+	// Recovery does not spoof normal arming. Keep the normal arming path closed
+	// from the first leased request until the ESC directions have been restored.
+	turtle_recovery_feedback_s turtle_feedback{};
+	turtle_recovery_control_s turtle_control{};
+	const uint64_t turtle_now = hrt_absolute_time();
+	const bool have_feedback = _turtle_feedback_sub.copy(&turtle_feedback);
+	const bool feedback_fresh = have_feedback && turtle_feedback.timestamp != 0
+				    && turtle_now >= turtle_feedback.timestamp && turtle_now - turtle_feedback.timestamp < 200000;
+
+	if (have_feedback && (turtle_feedback.busy || turtle_feedback.direction_dirty)) { _turtle_arming_inhibit = true; }
+
+	if (feedback_fresh && !turtle_feedback.busy && !turtle_feedback.direction_dirty) { _turtle_arming_inhibit = false; }
+
+	const bool pending_turtle = _turtle_control_sub.copy(&turtle_control) && turtle_control.timestamp != 0
+				    && turtle_now >= turtle_control.timestamp && turtle_now - turtle_control.timestamp < 200000
+				    && turtle_control.action != turtle_recovery_control_s::ACTION_STOP;
+	int32_t turtle_enabled = 0;
+	param_get(param_find("TRTL_ENABLE"), &turtle_enabled);
+
+	if (_turtle_arming_inhibit || pending_turtle || (turtle_enabled != 0 && !feedback_fresh)) {
+		mavlink_log_critical(&_mavlink_log_pub, "Arming denied: turtle recovery or direction restore pending\t");
+		events::send(events::ID("commander_arm_denied_turtle"), {events::Log::Critical, events::LogInternal::Info},
+			     "Arming denied: turtle recovery or direction restore pending");
+		tune_negative(true);
+		return TRANSITION_DENIED;
+	}
+
 	if (_vehicle_status.calibration_enabled
 	    || _vehicle_status.rc_calibration_in_progress
 	    || _actuator_armed.in_esc_calibration_mode) {

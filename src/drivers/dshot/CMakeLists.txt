@@ -44,6 +44,7 @@ px4_add_module(
 		-DPARAM_PREFIX="${PARAM_PREFIX}"
 	SRCS
 		DShot.cpp
+		DShotTurtleCommand.hpp
 		DShotTelemetry.cpp
 	DEPENDS
 		arch_io_pins
@@ -52,3 +53,5 @@ px4_add_module(
 	MODULE_CONFIG
 		module.yaml
 	)
+
+px4_add_unit_gtest(SRC DShotTurtleCommandTest.cpp)
